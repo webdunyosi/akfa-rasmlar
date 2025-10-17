@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Akfa Rasmlar Galereyasi</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      color: white;
+      margin-bottom: 40px;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 3em;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .subtitle {
+      font-size: 1.2em;
+      opacity: 0.9;
+    }
+
+    .search-box {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .search-box input {
+      width: 100%;
+      max-width: 500px;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 50px;
+      font-size: 16px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      outline: none;
+      transition: transform 0.3s;
+    }
+
+    .search-box input:focus {
+      transform: scale(1.02);
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 25px;
+      padding: 20px;
+    }
+
+    .gallery-item {
+      background: white;
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      transition: transform 0.3s, box-shadow 0.3s;
+      cursor: pointer;
+    }
+
+    .gallery-item:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+      display: block;
+      object-fit: contain;
+    }
+
+    .gallery-item-info {
+      padding: 15px;
+      text-align: center;
+    }
+
+    .gallery-item-name {
+      font-size: 14px;
+      color: #333;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.95);
+      animation: fadeIn 0.3s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-content {
+      position: relative;
+      margin: auto;
+      padding: 20px;
+      width: 90%;
+      max-width: 1200px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content img {
+      max-width: 100%;
+      max-height: 80vh;
+      object-fit: contain;
+      border-radius: 10px;
+    }
+
+    .modal-content .image-name {
+      color: white;
+      font-size: 1.5em;
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .close {
+      position: absolute;
+      top: 20px;
+      right: 40px;
+      color: white;
+      font-size: 40px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: color 0.3s;
+    }
+
+    .close:hover {
+      color: #667eea;
+    }
+
+    .no-results {
+      text-align: center;
+      color: white;
+      font-size: 1.5em;
+      margin-top: 50px;
+      display: none;
+    }
+
+    .count {
+      text-align: center;
+      color: white;
+      font-size: 1.1em;
+      margin-bottom: 20px;
+      opacity: 0.9;
+    }
+
+    @media (max-width: 768px) {
+      h1 {
+        font-size: 2em;
+      }
+
+      .gallery {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+      }
+
+      .gallery-item img {
+        height: 150px;
+      }
+
+      .close {
+        right: 20px;
+        font-size: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🖼️ Akfa Rasmlar</h1>
+      <p class="subtitle">Rasmlar Galereyasi</p>
+    </header>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="🔍 Rasmlarni qidirish...">
+    </div>
+
+    <div class="count" id="imageCount"></div>
+
+    <div class="gallery" id="gallery"></div>
+
+    <div class="no-results" id="noResults">Hech qanday rasm topilmadi</div>
+  </div>
+
+  <div id="modal" class="modal">
+    <span class="close" id="closeModal">&times;</span>
+    <div class="modal-content">
+      <img id="modalImage" src="" alt="">
+      <div class="image-name" id="modalImageName"></div>
+    </div>
+  </div>
+
+  <script>
+    const images = [
+      'PDF.40.WE150.png',
+      'PDF.40.WE200.png',
+      'PDF.40.WE250.png',
+      'PDF.40.WE300.png',
+      'PDF.40.WE350.png',
+      'PDF.40.WE400.png',
+      'PDF.40.WE450.png',
+      'PDF.40.WE600.png',
+      'PDF.40.WL150.png',
+      'PDF.40.WL200.png',
+      'PDF.40.WL250.png',
+      'PDF.40.WL300.png',
+      'PDF.40.WL350.png',
+      'PDF.40.WL400.png',
+      'PDF.40.WL450.png',
+      'PDF.40.WL600.png',
+      'PDF.40.WN150.png',
+      'PDF.40.WN200.png',
+      'PDF.40.WN250.png',
+      'PDF.40.WN300.png',
+      'PDF.40.WN350.png',
+      'PDF.40.WN400.png',
+      'PDF.40.WN450.png',
+      'PDF.40.WN600.png',
+      'PDF.40.WS150.png',
+      'PDF.40.WS200.png',
+      'PDF.40.WS250.png',
+      'PDF.40.WS300.png',
+      'PDF.40.WS350.png',
+      'PDF.40.WS400.png',
+      'PDF.40.WS450.png',
+      'PDF.40.WS500.png',
+      'PDF.40.WS550.png',
+      'PDF.40.WU600.png',
+      'PDF.40.WU700.png',
+      'PT3.58.F0001.png',
+      'PT3.58.G0001.png',
+      'PT3.58.G0002.png',
+      'PT3.58.M0001.png',
+      'PT3.58.V0001.png',
+      'PT3.60.A0003.png',
+      'PT3.60.A0004.png',
+      'PT3.60.A0005.png',
+      'PT3.60.A0006.png',
+      'PT3.60.F0001.png',
+      'PT3.60.G0001.png',
+      'PT3.60.G0002.png',
+      'PT3.60.M0001.png',
+      'PT3.60.V0001.png',
+      'PT3.60.V0003.png',
+      'PT3.60.V0004.png',
+      'PT3.SLD.A0001.png',
+      'PT3.SLD.F0001.png',
+      'PT3.SLD.F0002.png',
+      'PT3.SLD.M0001.png',
+      'PT3.SLD.V0001.png',
+      'PT4.52.F0001.png',
+      'PT4.52.G0001.png',
+      'PT4.52.G0002.png',
+      'PT4.52.M0001.png',
+      'PT4.52.V0001.png',
+      'PT4.52.V0002.png',
+      'PT4.58.A0004.png',
+      'PT4.60.F0001.png',
+      'PT4.60.F0011.png',
+      'PT4.60.M0001.png',
+      'PT4.60.M0011.png',
+      'PT4.60.V0001.png',
+      'PT4.60.V0002.png',
+      'PT4.60.V0003.png',
+      'PT4.60.V0011.png',
+      'PT5.65.A0001.png',
+      'PT5.65.A0002.png',
+      'PT5.65.A0003.png',
+      'PT5.65.A0004.png',
+      'PT5.65.A0005.png',
+      'PT5.65.A0006.png',
+      'PT5.65.A0011.png',
+      'PT5.65.A0012.png',
+      'PT5.65.A0013.png',
+      'PT5.65.A0014.png',
+      'PT5.65.A0015.png',
+      'PT5.65.F0001.png',
+      'PT5.65.F0011.png',
+      'PT5.65.G0001.png',
+      'PT5.65.G0002.png',
+      'PT5.65.G0003.png',
+      'PT5.65.G0011.png',
+      'PT5.65.G0012.png',
+      'PT5.65.G0013.png',
+      'PT5.65.M0001.png',
+      'PT5.65.M0011.png',
+      'PT5.65.V0001.png',
+      'PT5.65.V0002.png',
+      'PT5.65.V0003.png',
+      'PT5.65.V0004.png',
+      'PT5.65.V0011.png',
+      'PT5.65.V0012.png',
+      'PT5.65.V0013.png',
+      'PT5.65.V0014.png',
+      'PTE.60.F0001.png',
+      'PTE.60.F0011.png',
+      'PTE.60.G0001.png',
+      'PTE.60.G0002.png',
+      'PTE.60.M0001.png',
+      'PTE.60.M0011.png',
+      'PTE.60.V0001.png',
+      'PTE.60.V0002.png',
+      'PTE.60.V0003.png',
+      'PTE.60.V0004.png',
+      'PTE.60.V0011.png',
+      'PTE.60.V0012.png',
+      'PTE.60.V0013.png',
+      'PTE.70.A0021.png',
+      'PTE.70.F0001.png',
+      'PTE.70.F0011.png',
+      'PTE.70.F0021.png',
+      'PTE.70.F0022.png',
+      'PTE.70.G0001.png',
+      'PTE.70.G0002.png',
+      'PTE.70.M0001.png',
+      'PTE.70.M0011.png',
+      'PTE.70.M0021.png',
+      'PTE.70.V0001.png',
+      'PTE.70.V0002.png',
+      'PTE.70.V0011.png',
+      'PTE.70.V0012.png',
+      'PTE.70.V0013.png',
+      'PTE.70.V0021.png',
+      'PTE.70.V0022.png',
+      'PTE.70.V0023.png',
+      'PTG.70.A0001.png',
+      'PTG.70.A0002.png',
+      'PTG.70.A0003.png',
+      'PTG.70.A0004.png',
+      'PTG.70.A0005.png',
+      'PTG.70.F0001.png',
+      'PTG.70.G0001.png',
+      'PTG.70.G0002.png',
+      'PTG.70.M0001.png',
+      'PTG.70.V0001.png',
+      'PTG.70.V0002.png',
+      'PTG.70.V0003.png',
+      'PTG.80.A0001.png',
+      'PTG.80.A0002.png',
+      'PTG.80.A0003.png',
+      'PTG.80.A0005.png',
+      'PTG.80.A0006.png',
+      'PTG.80.F0001.png',
+      'PTG.80.G0001.png',
+      'PTG.80.G0002.png',
+      'PTG.80.M0001.png',
+      'PTG.80.V0001.png',
+      'PTG.80.V0002.png',
+      'PVF.CP.F0001.png',
+      'PVF.CP.L0001.png',
+      'PVF.CP.L0002.png'
+    ];
+
+    const gallery = document.getElementById('gallery');
+    const modal = document.getElementById('modal');
+    const modalImage = document.getElementById('modalImage');
+    const modalImageName = document.getElementById('modalImageName');
+    const closeModal = document.getElementById('closeModal');
+    const searchInput = document.getElementById('searchInput');
+    const imageCount = document.getElementById('imageCount');
+    const noResults = document.getElementById('noResults');
+
+    function displayImages(imagesToShow) {
+      gallery.innerHTML = '';
+      
+      if (imagesToShow.length === 0) {
+        noResults.style.display = 'block';
+        imageCount.textContent = '';
+      } else {
+        noResults.style.display = 'none';
+        imageCount.textContent = `Jami: ${imagesToShow.length} ta rasm`;
+      }
+
+      imagesToShow.forEach(imageName => {
+        const item = document.createElement('div');
+        item.className = 'gallery-item';
+        
+        const img = document.createElement('img');
+        img.src = `images/${imageName}`;
+        img.alt = imageName;
+        img.loading = 'lazy';
+        
+        const info = document.createElement('div');
+        info.className = 'gallery-item-info';
+        
+        const name = document.createElement('div');
+        name.className = 'gallery-item-name';
+        name.textContent = imageName.replace('.png', '');
+        
+        info.appendChild(name);
+        item.appendChild(img);
+        item.appendChild(info);
+        
+        item.addEventListener('click', () => {
+          modal.style.display = 'block';
+          modalImage.src = `images/${imageName}`;
+          modalImageName.textContent = imageName.replace('.png', '');
+        });
+        
+        gallery.appendChild(item);
+      });
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      const searchTerm = e.target.value.toLowerCase();
+      const filteredImages = images.filter(img => 
+        img.toLowerCase().includes(searchTerm)
+      );
+      displayImages(filteredImages);
+    });
+
+    closeModal.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.style.display = 'none';
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        modal.style.display = 'none';
+      }
+    });
+
+    displayImages(images);
+  </script>
+</body>
+</html>
